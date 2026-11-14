@@ -374,6 +374,9 @@ class ViewsTestCase(TestCase):
         self.assertContains(response, "@test_artist")
         self.assertContains(response, "Sovereign Premiere")
         self.assertContains(response, "SHOW")
+        # Dual theme-reactive Cancer crab logos
+        self.assertContains(response, "logo_square_light.png")
+        self.assertContains(response, "logo_square_dark.png")
 
     def test_channel_detail_view(self):
         response = self.client.get(f"/@{self.channel.handle}/")

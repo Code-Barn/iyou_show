@@ -1,83 +1,54 @@
-"""Generate canonical brand assets and favicons for iyou_show with rose palette."""
+"""Process and generate canonical brand assets, favicons, and PWA icons for iyou_show."""
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-STATIC_IMG = Path(__file__).resolve().parent.parent / "static" / "img"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DOCS_ASSETS = BASE_DIR / "docs" / "assets"
+STATIC_IMG = BASE_DIR / "static" / "img"
 STATIC_IMG.mkdir(parents=True, exist_ok=True)
 
-# Colors
-ROSE_500 = (244, 63, 94)      # #F43F5E
-ROSE_600 = (225, 29, 72)      # #E11D48
-ROSE_700 = (190, 18, 60)      # #BE123C
-ONYX_DARK = (11, 15, 25)      # #0B0F19
-WHITE = (255, 255, 255)
-SLATE_100 = (241, 245, 249)
+LIGHT_SOURCE = DOCS_ASSETS / "show_logo_light_source.jpeg"
+DARK_SOURCE = DOCS_ASSETS / "show_logo_dark_source.jpeg"
 
-def draw_squircle_stamp(size=512, bg_color=ONYX_DARK, fg_color=ROSE_500, dark_theme=True):
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-
-    # Rounded rectangle background
-    corner_radius = int(size * 0.22)
-    padding = int(size * 0.05)
-    rect = [padding, padding, size - padding, size - padding]
-    draw.rounded_rectangle(rect, radius=corner_radius, fill=bg_color)
-
-    # Inner subtle border
-    border_width = max(2, int(size * 0.015))
-    draw.rounded_rectangle(rect, radius=corner_radius, outline=fg_color, width=border_width)
-
-    # Play symbol + sovereign burst
-    cx, cy = size // 2, size // 2
-    poly_size = int(size * 0.24)
-
-    # Play triangle pointing right, centered
-    offset_x = int(poly_size * 0.15)
-    points = [
-        (cx - poly_size + offset_x, cy - poly_size),
-        (cx - poly_size + offset_x, cy + poly_size),
-        (cx + poly_size + offset_x, cy),
-    ]
-    draw.polygon(points, fill=fg_color)
-
-    # Accent sovereign dot / ring
-    dot_radius = int(size * 0.04)
-    dot_x = cx + int(poly_size * 0.5)
-    dot_y = cy - int(poly_size * 0.7)
-    draw.ellipse(
-        [dot_x - dot_radius, dot_y - dot_radius, dot_x + dot_radius, dot_y + dot_radius],
-        fill=WHITE if dark_theme else ONYX_DARK,
-    )
-
-    return img
 
 def main():
-    # 512x512
-    img_512 = draw_squircle_stamp(512, bg_color=ONYX_DARK, fg_color=ROSE_500, dark_theme=True)
-    img_512.save(STATIC_IMG / "icon-512.png")
-    img_512.save(STATIC_IMG / "logo_square_dark.png")
-    img_512.save(STATIC_IMG / "logo_square.png")
-    img_512.save(STATIC_IMG / "logo_dark.png")
+    if not LIGHT_SOURCE.exists() or not DARK_SOURCE.exists():
+        raise FileNotFoundError("Source images missing in docs/assets/")
 
-    # Light version
-    img_light = draw_squircle_stamp(512, bg_color=SLATE_100, fg_color=ROSE_600, dark_theme=False)
-    img_light.save(STATIC_IMG / "logo_square_light.png")
-    img_light.save(STATIC_IMG / "logo_light.png")
+    im_light = Image.open(LIGHT_SOURCE).convert("RGBA")
+    im_dark = Image.open(DARK_SOURCE).convert("RGBA")
 
-    # 192x192
-    img_192 = draw_squircle_stamp(192, bg_color=ONYX_DARK, fg_color=ROSE_500, dark_theme=True)
-    img_192.save(STATIC_IMG / "icon-192.png")
+    # 1. static/img/logo_square_light.png (512x512 PNG — light-mode Cancer crab on pure white)
+    logo_light_512 = im_light.resize((512, 512), Image.Resampling.LANCZOS)
+    logo_light_512.save(STATIC_IMG / "logo_square_light.png", format="PNG", optimize=True)
+    logo_light_512.save(STATIC_IMG / "logo_light.png", format="PNG", optimize=True)
 
-    # 64x64
-    img_64 = draw_squircle_stamp(64, bg_color=ONYX_DARK, fg_color=ROSE_500, dark_theme=True)
-    img_64.save(STATIC_IMG / "logo_square_sm.png")
+    # 2. static/img/logo_square_dark.png (512x512 PNG — full-bleed cosmic dark-mode Cancer crab)
+    logo_dark_512 = im_dark.resize((512, 512), Image.Resampling.LANCZOS)
+    logo_dark_512.save(STATIC_IMG / "logo_square_dark.png", format="PNG", optimize=True)
+    logo_dark_512.save(STATIC_IMG / "logo_dark.png", format="PNG", optimize=True)
 
-    # Favicon.ico
-    img_32 = draw_squircle_stamp(32, bg_color=ONYX_DARK, fg_color=ROSE_500, dark_theme=True)
-    img_32.save(STATIC_IMG / "favicon.ico", format="ICO")
+    # 3. static/img/logo_square.png (512x512 PNG — master fallback)
+    logo_dark_512.save(STATIC_IMG / "logo_square.png", format="PNG", optimize=True)
 
-    print(f"Generated brand assets in {STATIC_IMG}")
+    # 4. static/img/logo_square_sm.png (128x128 PNG — compact header badge)
+    logo_sm_128 = im_dark.resize((128, 128), Image.Resampling.LANCZOS)
+    logo_sm_128.save(STATIC_IMG / "logo_square_sm.png", format="PNG", optimize=True)
+
+    # 5. static/img/icon-192.png and static/img/icon-512.png (PWA launcher/maskable icons)
+    icon_192 = im_dark.resize((192, 192), Image.Resampling.LANCZOS)
+    icon_192.save(STATIC_IMG / "icon-192.png", format="PNG", optimize=True)
+
+    icon_512 = im_dark.resize((512, 512), Image.Resampling.LANCZOS)
+    icon_512.save(STATIC_IMG / "icon-512.png", format="PNG", optimize=True)
+
+    # 6. static/img/favicon.ico (multi-resolution 16x16, 32x32, 48x48)
+    fav_sizes = [(16, 16), (32, 32), (48, 48)]
+    im_dark.save(STATIC_IMG / "favicon.ico", format="ICO", sizes=fav_sizes)
+
+    print(f"Successfully generated all brand assets in {STATIC_IMG}")
+
 
 if __name__ == "__main__":
     main()

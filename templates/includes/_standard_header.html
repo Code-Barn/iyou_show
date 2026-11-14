@@ -29,10 +29,14 @@
     <div class="flex items-center gap-2 sm:gap-3 min-w-0">
       <a href="/" class="flex items-center gap-2 text-2xl font-bold tracking-tight hover:opacity-90 transition-opacity shrink-0 group focus:outline-none" title="iyou_show">
         <img
-          src="{% static 'img/logo_square_sm.png' %}"
-          onerror="this.onerror=null;this.src='{% static 'img/logo_square.png' %}';"
+          src="{% static 'img/logo_square_light.png' %}"
           alt="show"
-          class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shadow-sm border border-slate-200 dark:border-slate-800 shrink-0 group-hover:scale-105 transition-transform duration-150"
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shadow-sm border border-slate-200 dark:border-slate-800 shrink-0 group-hover:scale-105 transition-transform duration-150 block dark:hidden"
+        />
+        <img
+          src="{% static 'img/logo_square_dark.png' %}"
+          alt="show"
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shadow-sm border border-slate-200 dark:border-slate-800 shrink-0 group-hover:scale-105 transition-transform duration-150 hidden dark:block"
         />
         <span class="flex items-center"><span class="text-slate-400 dark:text-slate-500 font-medium">iyou</span><span class="text-rose-600 dark:text-rose-400 font-extrabold">_show</span></span>
       </a>
