@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Sync Creator Channel — iyou_show{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-8">
+
+  <div class="space-y-2">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 font-mono text-xs font-semibold">
+      <span>⚡ Canonical Manifest Ingestion</span>
+    </div>
+    <h1 class="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+      Sync from iyou_clar
+    </h1>
+    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+      Import sovereign creator manifests and video platform links directly from <code class="text-rose-500 font-mono">iyou_clar</code> (clar.iyou.me). Conforms to OMNI-CREATOR-SPEC-V1 §3.2.
+    </p>
+  </div>
+
+  <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 shadow-sm space-y-6">
+    <form method="post" action="/sync/" class="space-y-5">
+      {% csrf_token %}
+
+      <!-- Creator Handle Field -->
+      <div class="space-y-2">
+        <label for="handle" class="block text-sm font-semibold text-slate-900 dark:text-white">
+          Creator Handle <span class="text-rose-500">*</span>
+        </label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-sm">
+            @
+          </span>
+          <input
+            type="text"
+            name="handle"
+            id="handle"
+            required
+            placeholder="elena_dance"
+            class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+        </div>
+        <p class="text-xs text-slate-500 dark:text-gray-400">
+          Enter the sovereign handle as registered in <code class="font-mono text-rose-500">iyou_clar</code>.
+        </p>
+      </div>
+
+      <!-- Clar Base URL Field (Optional override) -->
+      <div class="space-y-2">
+        <label for="clar_base_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+          Clar Authority Endpoint (Optional)
+        </label>
+        <input
+          type="url"
+          name="clar_base_url"
+          id="clar_base_url"
+          value="{{ default_clar_url }}"
+          placeholder="https://clar.iyou.me"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+        >
+        <p class="text-xs text-slate-500 dark:text-gray-400">
+          Default: <code class="font-mono text-rose-500">{{ default_clar_url }}</code> (or <code class="font-mono">http://127.0.0.1:8004</code> in local dev).
+        </p>
+      </div>
+
+      <!-- Submit button -->
+      <div class="pt-2">
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>⚡ Sync Manifest &amp; Index Videos</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Technical Contract Card -->
+  <div class="p-6 rounded-2xl bg-slate-100 dark:bg-[#0B0F19]/50 border border-slate-200 dark:border-gray-800 text-xs text-slate-600 dark:text-slate-400 space-y-2 font-mono">
+    <div class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+      <span>🛡️ Zero-Custody Storage Contract (OMNI-CREATOR-SPEC-V1 §4.2)</span>
+    </div>
+    <p>
+      This ingestion fetches JSON manifests over the mesh. Video media files are never downloaded to local disks or stored in SQLite/PostgreSQL. Playback resolves dynamically at client runtime.
+    </p>
+  </div>
+
+</div>
+{% endblock %}

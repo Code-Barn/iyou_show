@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}iyou_show — Channels &amp; Sovereign Video Index{% endblock %}
+
+{% block content %}
+<div class="space-y-10">
+
+  <!-- Hero Header -->
+  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-[#161224] to-[#1E1122] border border-rose-500/20 p-6 sm:p-10 shadow-2xl">
+    <div class="relative z-10 max-w-3xl space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs font-semibold">
+        <span>⚡ OMNI-CREATOR-SPEC-V1 §2.3</span>
+        <span class="opacity-40">·</span>
+        <span>Zero-Custody Video Indexer</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
+        Distraction-Free Video Channels.
+      </h1>
+      <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+        Sovereign multi-source streaming powered by Blossom <code class="text-rose-400 font-mono">BUD-01</code> content-addressed mirrors and client-side Plyr.js failover cascade. Zero algorithmic dopamine traps, zero behavioral ads, strictly creator-curated channels.
+      </p>
+      <div class="pt-2 flex flex-wrap items-center gap-3">
+        <a
+          href="/sync/"
+          class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-lg shadow-rose-600/30 transition flex items-center gap-2"
+        >
+          <span>⚡</span>
+          <span>Sync Creator Channel from clar</span>
+        </a>
+        <a
+          href="https://clar.iyou.me"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium text-sm border border-slate-700/80 transition flex items-center gap-2 {% if is_dependent_youth %}dep-interstitial-guard{% endif %}"
+        >
+          <span>Explore Directory on clar.iyou.me →</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Creator Channels Grid -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+        <span>📺 Creator Channels</span>
+        <span class="text-xs font-mono font-normal text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
+          {{ channels|length }}
+        </span>
+      </h2>
+      <a href="/sync/" class="text-xs font-mono text-rose-500 hover:underline">
+        + Index another channel
+      </a>
+    </div>
+
+    {% if channels %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {% for ch in channels %}
+          <a
+            href="{% url 'channel_detail' handle=ch.handle %}"
+            class="group block p-4 rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 hover:border-rose-500/40 dark:hover:border-rose-500/40 shadow-sm hover:shadow-md transition duration-200"
+          >
+            <div class="flex items-center gap-3">
+              {% if ch.avatar_url %}
+                <img
+                  src="{{ ch.avatar_url }}"
+                  alt="{{ ch.display_name }}"
+                  class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-gray-700 group-hover:scale-105 transition-transform"
+                  onerror="this.onerror=null;this.src='{% static 'img/logo_square_sm.png' %}';"
+                >
+              {% else %}
+                <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold text-lg shrink-0 border border-rose-500/20 group-hover:scale-105 transition-transform">
+                  {{ ch.display_name|slice:":1"|upper }}
+                </div>
+              {% endif %}
+              <div class="min-w-0 flex-1">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate group-hover:text-rose-500 transition-colors">
+                  {{ ch.display_name }}
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-gray-400 font-mono truncate">
+                  @{{ ch.handle }}
+                </p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300">
+                    {{ ch.videos.count }} video{{ ch.videos.count|pluralize }}
+                  </span>
+                  {% if ch.safety_tier == "all_ages" %}
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500">
+                      All Ages
+                    </span>
+                  {% elif ch.safety_tier == "teen_safe" %}
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-500">
+                      Teen Safe
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-slate-300 dark:border-gray-800 p-10 text-center space-y-3">
+        <p class="text-slate-500 dark:text-gray-400 text-sm">
+          No channels indexed yet. Import your first creator channel manifest from <code class="font-mono text-rose-500">iyou_clar</code>.
+        </p>
+        <a
+          href="/sync/"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-500 transition"
+        >
+          ⚡ Sync from clar
+        </a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Latest Sovereign Video Index -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+        <span>🎬 Indexed Videos</span>
+        <span class="text-xs font-mono font-normal text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
+          {{ videos|length }}
+        </span>
+      </h2>
+      <span class="text-xs font-mono text-slate-500 dark:text-gray-400">
+        Strictly Chronological · Zero Algorithms
+      </span>
+    </div>
+
+    {% if videos %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for v in videos %}
+          <div class="group rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm hover:shadow-lg transition flex flex-col">
+            <!-- Thumbnail / Preview Link -->
+            <a href="{% url 'video_detail' video_id=v.id %}" class="relative aspect-video bg-slate-950 block overflow-hidden">
+              {% if v.thumbnail_url %}
+                <img
+                  src="{{ v.thumbnail_url }}"
+                  alt="{{ v.title }}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onerror="this.onerror=null;this.src='{% static 'img/logo_square.png' %}';"
+                >
+              {% else %}
+                <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-900 to-rose-950/40 text-4xl text-rose-500/40">
+                  ▶
+                </div>
+              {% endif %}
+
+              <!-- Duration Badge -->
+              {% if v.formatted_duration %}
+                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 backdrop-blur-sm text-white font-mono text-[10px] font-semibold">
+                  {{ v.formatted_duration }}
+                </span>
+              {% endif %}
+
+              <!-- Blossom Badge -->
+              {% if v.blossom_url %}
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-rose-600/90 text-white font-mono text-[10px] font-bold shadow-md">
+                  ⚡ Blossom BUD-01
+                </span>
+              {% elif v.external_provider != "none" %}
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-slate-300 font-mono text-[10px] capitalize">
+                  {{ v.external_provider }}
+                </span>
+              {% endif %}
+            </a>
+
+            <!-- Card Content -->
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <a
+                  href="{% url 'channel_detail' handle=v.channel.handle %}"
+                  class="text-xs font-mono text-rose-500 hover:underline block truncate"
+                >
+                  @{{ v.channel.handle }}
+                </a>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-2 mt-1">
+                  <a href="{% url 'video_detail' video_id=v.id %}" class="hover:text-rose-500 transition-colors">
+                    {{ v.title }}
+                  </a>
+                </h3>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-gray-400 pt-2 border-t border-slate-100 dark:border-gray-800/80">
+                <span>{{ v.published_at|date:"M j, Y" }}</span>
+                {% if v.external_url %}
+                  <a
+                    href="{{ v.external_url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition {% if is_dependent_youth %}dep-interstitial-guard{% endif %}"
+                    title="Original External Link"
+                  >
+                    ↗ platform
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-slate-300 dark:border-gray-800 p-8 text-center text-slate-500 dark:text-gray-400 text-sm">
+        No video entries match the current ring-fence filter.
+      </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}@{{ channel.handle }} — {{ channel.display_name }} | iyou_show{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+  <!-- Channel Banner / Profile Header -->
+  <div class="rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 p-6 sm:p-8 shadow-sm">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div class="flex items-center gap-4">
+        {% if channel.avatar_url %}
+          <img
+            src="{{ channel.avatar_url }}"
+            alt="{{ channel.display_name }}"
+            class="w-20 h-20 rounded-2xl object-cover shrink-0 border-2 border-rose-500/30 shadow-md"
+            onerror="this.onerror=null;this.src='{% static 'img/logo_square.png' %}';"
+          >
+        {% else %}
+          <div class="w-20 h-20 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold text-3xl shrink-0 border border-rose-500/30">
+            {{ channel.display_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              {{ channel.display_name }}
+            </h1>
+            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-full {% if channel.safety_tier == 'all_ages' %}bg-emerald-500/10 text-emerald-500 border border-emerald-500/20{% elif channel.safety_tier == 'teen_safe' %}bg-sky-500/10 text-sky-500 border border-sky-500/20{% else %}bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-300{% endif %}">
+              {{ channel.get_safety_tier_display }}
+            </span>
+          </div>
+          <p class="text-sm font-mono text-rose-500">
+            @{{ channel.handle }}
+          </p>
+          {% if channel.did %}
+            <p class="text-xs font-mono text-slate-400 dark:text-slate-500 truncate max-w-md" title="{{ channel.did }}">
+              DID: {{ channel.did }}
+            </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-3">
+        <form action="/sync/" method="post" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="handle" value="{{ channel.handle }}">
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5"
+          >
+            <span>⚡ Sync Manifest</span>
+          </button>
+        </form>
+        <a
+          href="{{ clar_base_url }}/u/{{ channel.did|default:channel.handle }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 text-xs sm:text-sm font-medium border border-slate-300 dark:border-gray-700 transition {% if is_dependent_youth %}dep-interstitial-guard{% endif %}"
+        >
+          View on clar.iyou.me ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Metadata telemetry -->
+    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-gray-800/80 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-slate-500 dark:text-gray-400">
+      <div class="flex items-center gap-4">
+        <span>Videos: <strong class="text-slate-800 dark:text-slate-200">{{ videos|length }}</strong></span>
+        <span>Clar ID: <span class="text-[11px]">{{ channel.clar_creator_id|stringformat:"s"|slice:":8" }}...</span></span>
+      </div>
+      <div>
+        <span>Last Synced: {{ channel.last_synced_at|date:"Y-m-d H:i"|default:"Just now" }} UTC</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel Video Catalog -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Channel Catalog
+      </h2>
+      <span class="text-xs font-mono text-slate-500 dark:text-gray-400">
+        Chronological Timeline
+      </span>
+    </div>
+
+    {% if videos %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for v in videos %}
+          <div class="group rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm hover:shadow-lg transition flex flex-col">
+            <a href="{% url 'video_detail' video_id=v.id %}" class="relative aspect-video bg-slate-950 block overflow-hidden">
+              {% if v.thumbnail_url %}
+                <img
+                  src="{{ v.thumbnail_url }}"
+                  alt="{{ v.title }}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onerror="this.onerror=null;this.src='{% static 'img/logo_square.png' %}';"
+                >
+              {% else %}
+                <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-900 to-rose-950/40 text-4xl text-rose-500/40">
+                  ▶
+                </div>
+              {% endif %}
+
+              {% if v.formatted_duration %}
+                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 backdrop-blur-sm text-white font-mono text-[10px] font-semibold">
+                  {{ v.formatted_duration }}
+                </span>
+              {% endif %}
+
+              {% if v.blossom_url %}
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-rose-600/90 text-white font-mono text-[10px] font-bold shadow-md">
+                  ⚡ Blossom Mirror
+                </span>
+              {% elif v.external_provider != "none" %}
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-slate-300 font-mono text-[10px] capitalize">
+                  {{ v.external_provider }}
+                </span>
+              {% endif %}
+            </a>
+
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                <a href="{% url 'video_detail' video_id=v.id %}" class="hover:text-rose-500 transition-colors">
+                  {{ v.title }}
+                </a>
+              </h3>
+
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-gray-400 pt-2 border-t border-slate-100 dark:border-gray-800/80">
+                <span>{{ v.published_at|date:"M j, Y" }}</span>
+                {% if v.external_url %}
+                  <a
+                    href="{{ v.external_url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition {% if is_dependent_youth %}dep-interstitial-guard{% endif %}"
+                  >
+                    ↗ platform
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-slate-300 dark:border-gray-800 p-8 text-center text-slate-500 dark:text-gray-400 text-sm">
+        No videos indexed for this channel. Click "Sync Manifest" to refresh from iyou_clar.
+      </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

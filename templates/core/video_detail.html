@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ video.title }} — @{{ channel.handle }} | iyou_show{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+  <!-- Breadcrumbs & Channel Back Link -->
+  <div class="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-gray-400">
+    <a href="/" class="hover:text-rose-500 transition-colors">Channels</a>
+    <span>/</span>
+    <a href="{% url 'channel_detail' handle=channel.handle %}" class="hover:text-rose-500 transition-colors">
+      @{{ channel.handle }}
+    </a>
+    <span>/</span>
+    <span class="text-slate-800 dark:text-slate-200 truncate max-w-sm">{{ video.title }}</span>
+  </div>
+
+  <!-- Player Stage -->
+  <div class="rounded-3xl bg-slate-950 border border-slate-800 overflow-hidden shadow-2xl">
+    <!-- Active Source Indicator Pill -->
+    <div id="playback-badge-bar" class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-4 text-xs font-mono">
+      <div id="playback-status-badge" class="flex items-center gap-2">
+        {% if video.blossom_url %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            ⚡ Sovereign Blossom Mirror
+          </span>
+        {% elif video.external_provider != "none" %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+            ▶ {{ video.external_provider|upper }} Fallback Stream
+          </span>
+        {% else %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-slate-400">
+            Direct Media Stream
+          </span>
+        {% endif %}
+      </div>
+
+      <!-- Sha256 / Provider Hash Telemetry -->
+      <div class="text-[11px] text-slate-500 truncate hidden sm:block">
+        {% if video.blossom_sha256 %}
+          <span title="{{ video.blossom_sha256 }}">SHA-256: {{ video.blossom_sha256|slice:":16" }}...</span>
+        {% elif video.external_provider %}
+          <span>Provider: {{ video.external_provider }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Video Mount Container -->
+    <div id="player-mount-point" class="relative w-full aspect-video bg-black flex items-center justify-center">
+      {% if video.blossom_url %}
+        <!-- Primary Sovereign Blossom HTML5 Video -->
+        <video
+          id="show-plyr-player"
+          playsinline
+          controls
+          {% if video.thumbnail_url %}data-poster="{{ video.thumbnail_url }}"{% endif %}
+          class="w-full h-full"
+        >
+          <source src="{{ video.blossom_url }}" type="video/mp4" />
+          Your browser does not support HTML5 video streaming.
+        </video>
+      {% elif video.external_provider == "youtube" and video.external_embed_url %}
+        <!-- External YouTube Embed -->
+        <div
+          id="show-plyr-player"
+          data-plyr-provider="youtube"
+          data-plyr-embed-id="{{ video.external_embed_url }}"
+          class="w-full h-full"
+        ></div>
+      {% elif video.external_embed_url %}
+        <!-- External iframe Embed (Odysee / Rumble / PeerTube) -->
+        <iframe
+          id="show-iframe-player"
+          src="{{ video.external_embed_url }}"
+          title="{{ video.title }}"
+          class="w-full h-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      {% else %}
+        <div class="p-8 text-center text-slate-400 font-mono text-sm">
+          No playable stream URL configured for this video entry.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Video Metadata & Attribution Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Left 2 Cols: Title, Details, Provenance -->
+    <div class="lg:col-span-2 space-y-6">
+      <div class="space-y-2">
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+          {{ video.title }}
+        </h1>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-500 dark:text-gray-400">
+          <span>Published {{ video.published_at|date:"F j, Y" }}</span>
+          {% if video.formatted_duration %}
+            <span>·</span>
+            <span>Duration: {{ video.formatted_duration }}</span>
+          {% endif %}
+          <span>·</span>
+          <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-300 font-semibold">
+            {{ video.get_safety_tier_display }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Channel Attribution Card -->
+      <div class="p-4 rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          {% if channel.avatar_url %}
+            <img
+              src="{{ channel.avatar_url }}"
+              alt="{{ channel.display_name }}"
+              class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-gray-700"
+              onerror="this.onerror=null;this.src='{% static 'img/logo_square_sm.png' %}';"
+            >
+          {% else %}
+            <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold text-lg shrink-0">
+              {{ channel.display_name|slice:":1"|upper }}
+            </div>
+          {% endif %}
+          <div class="min-w-0">
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">
+              <a href="{% url 'channel_detail' handle=channel.handle %}" class="hover:text-rose-500 transition-colors">
+                {{ channel.display_name }}
+              </a>
+            </h3>
+            <p class="text-xs font-mono text-rose-500 truncate">
+              @{{ channel.handle }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a
+            href="{% url 'channel_detail' handle=channel.handle %}"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 text-xs font-semibold transition"
+          >
+            Visit Channel
+          </a>
+        </div>
+      </div>
+
+      <!-- Description -->
+      {% if video.description %}
+        <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 space-y-2">
+          <h4 class="text-xs font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            Description &amp; Notes
+          </h4>
+          <p class="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+            {{ video.description }}
+          </p>
+        </div>
+      {% endif %}
+
+      <!-- Sovereign Stream Invariant Card -->
+      <div class="p-4 rounded-2xl bg-rose-500/5 border border-rose-500/20 text-xs space-y-1 text-slate-600 dark:text-slate-400 font-mono">
+        <p class="font-bold text-rose-500">
+          🛡️ Sovereign Anti-Algorithm Invariant (OMNI-CREATOR-SPEC-V1 §2.3)
+        </p>
+        <p>
+          This viewing session contains zero behavioral tracking cookies, zero algorithmic recommendation feeds, and zero injected commercial interruptions. All video stream sources resolve directly from sovereign Blossom nodes or direct publisher embeds.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Col: Channel Timeline (Strictly Chronological, No Algorithmic Rabbit Holes) -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+          <span>More from @{{ channel.handle }}</span>
+        </h3>
+        <span class="text-[11px] font-mono text-slate-500">Chronological</span>
+      </div>
+
+      <div class="space-y-3">
+        {% for cv in channel_videos %}
+          <a
+            href="{% url 'video_detail' video_id=cv.id %}"
+            class="group flex gap-3 p-2.5 rounded-xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 hover:border-rose-500/40 transition"
+          >
+            <div class="w-24 aspect-video bg-slate-950 rounded-lg overflow-hidden shrink-0 relative">
+              {% if cv.thumbnail_url %}
+                <img
+                  src="{{ cv.thumbnail_url }}"
+                  alt="{{ cv.title }}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  onerror="this.onerror=null;this.src='{% static 'img/logo_square_sm.png' %}';"
+                >
+              {% else %}
+                <div class="w-full h-full flex items-center justify-center text-rose-500/40 text-xs">
+                  ▶
+                </div>
+              {% endif %}
+              {% if cv.formatted_duration %}
+                <span class="absolute bottom-1 right-1 px-1 rounded bg-black/80 text-white font-mono text-[9px]">
+                  {{ cv.formatted_duration }}
+                </span>
+              {% endif %}
+            </div>
+            <div class="min-w-0 flex-1">
+              <h4 class="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-rose-500 transition-colors">
+                {{ cv.title }}
+              </h4>
+              <p class="text-[11px] font-mono text-slate-500 dark:text-gray-400 mt-1">
+                {{ cv.published_at|date:"M j, Y" }}
+              </p>
+            </div>
+          </a>
+        {% empty %}
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-gray-800 text-center text-xs text-slate-400 font-mono">
+            No other videos from this channel yet.
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Outbound External Link Guard -->
+      {% if video.external_url %}
+        <div class="pt-4 border-t border-slate-200 dark:border-gray-800">
+          <a
+            href="{{ video.external_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-2.5 px-4 rounded-xl text-center block text-xs font-mono bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 transition {% if is_dependent_youth %}dep-interstitial-guard{% endif %}"
+          >
+            Open Original Link on {{ video.external_provider|upper }} ↗
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const blossomUrl = "{{ video.blossom_url|default:''|escapejs }}";
+    const externalEmbedUrl = "{{ video.external_embed_url|default:''|escapejs }}";
+    const externalProvider = "{{ video.external_provider|default:'none'|escapejs }}";
+    const badgeBar = document.getElementById('playback-status-badge');
+    const mountPoint = document.getElementById('player-mount-point');
+
+    const plyrOptions = {
+      iconUrl: '{% static "vendor/plyr/plyr.svg" %}',
+      controls: [
+        'play-large', 'play', 'progress', 'current-time',
+        'duration', 'mute', 'volume', 'captions', 'settings',
+        'pip', 'airplay', 'fullscreen'
+      ],
+      hideControls: true,
+      resetOnEnd: true,
+    };
+
+    let activePlayer = null;
+
+    function renderBlossomBadge(isReachable) {
+      if (!badgeBar) return;
+      if (isReachable) {
+        badgeBar.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            ⚡ Sovereign Blossom Mirror
+          </span>`;
+      } else {
+        badgeBar.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold">
+            ⚠️ Blossom Mirror Offline — Playing ${externalProvider.toUpperCase()} Fallback
+          </span>`;
+      }
+    }
+
+    function failoverToExternalEmbed() {
+      renderBlossomBadge(false);
+      if (!externalEmbedUrl) {
+        console.warn('No external embed available for failover.');
+        return;
+      }
+
+      if (activePlayer && typeof activePlayer.destroy === 'function') {
+        try { activePlayer.destroy(); } catch (e) {}
+      }
+
+      if (externalProvider === 'youtube') {
+        mountPoint.innerHTML = `<div id="show-plyr-player" data-plyr-provider="youtube" data-plyr-embed-id="${externalEmbedUrl}" class="w-full h-full"></div>`;
+        activePlayer = new Plyr('#show-plyr-player', plyrOptions);
+      } else {
+        mountPoint.innerHTML = `
+          <iframe
+            id="show-iframe-player"
+            src="${externalEmbedUrl}"
+            title="External Stream"
+            class="w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>`;
+      }
+    }
+
+    // Client-side Blossom BUD-01 Mirror Probe (OMNI-CREATOR-SPEC-V1 §6.2)
+    if (blossomUrl) {
+      const probeController = new AbortController();
+      const probeTimeout = setTimeout(() => probeController.abort(), 2500);
+
+      fetch(blossomUrl, { method: 'HEAD', mode: 'no-cors', signal: probeController.signal })
+        .then(() => {
+          clearTimeout(probeTimeout);
+          renderBlossomBadge(true);
+          const el = document.getElementById('show-plyr-player');
+          if (el) {
+            activePlayer = new Plyr(el, plyrOptions);
+          }
+        })
+        .catch(err => {
+          clearTimeout(probeTimeout);
+          console.warn('Blossom mirror probe failed, triggering cascade failover:', err);
+          failoverToExternalEmbed();
+        });
+    } else {
+      const el = document.getElementById('show-plyr-player');
+      if (el) {
+        activePlayer = new Plyr(el, plyrOptions);
+      }
+    }
+  });
+</script>
+{% endblock %}

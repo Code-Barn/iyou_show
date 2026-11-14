@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+*.egg-info/
+db.sqlite3
+staticfiles/
+.DS_Store
+.env
+.ruff_cache/
+node_modules/
+package-lock.json

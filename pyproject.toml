@@ -1,17 +1,28 @@
 [project]
 name = "iyou-show"
 version = "0.1.0"
-description = "Add your description here"
+description = "Zero-Custody Video Channel Indexer & Multi-Source Plyr.js Satellite in the omni_social ecosystem (show.iyou.me)."
 readme = "README.md"
-authors = [
-    { name = "dcbyers13", email = "dcbyers13@gmail.com" }
-]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "django>=5.2",
+    "django-environ>=0.12.0",
+    "mozilla-django-oidc>=4.0.0",
+    "pillow>=11.0.0",
+    "requests>=2.31.0",
+    "whitenoise[brotli]>=6.9.0",
+]
 
-[project.scripts]
-iyou-show = "iyou_show:main"
+[dependency-groups]
+dev = [
+    "ruff>=0.9.0",
+]
 
-[build-system]
-requires = ["uv_build>=0.13.4,<0.14.0"]
-build-backend = "uv_build"
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["migrations", "static", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["RUF012"]

@@ -1,0 +1,86 @@
+<!-- Youth Ring-Fencing Interstitial Guard Modal (OMNI-CREATOR-SPEC-V1 §4.1) -->
+<div
+  id="dep-interstitial-modal"
+  class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="dep-modal-title"
+>
+  <div class="bg-white dark:bg-[#0E1526] border border-rose-500/30 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-xl shrink-0">
+        🛡️
+      </div>
+      <div>
+        <h3 id="dep-modal-title" class="font-bold text-slate-900 dark:text-white text-base sm:text-lg">
+          Sovereign Mesh Youth Ring-Fence
+        </h3>
+        <p class="text-xs text-rose-500 font-mono">External Platform Warning</p>
+      </div>
+    </div>
+
+    <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
+      You are leaving the Sovereign Mesh to visit an external third-party platform. External platforms may track your identity and expose uncurated algorithms.
+    </div>
+
+    <div class="text-xs text-slate-500 dark:text-slate-400 font-mono break-all" id="dep-modal-target-url"></div>
+
+    <div class="flex items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        id="dep-modal-cancel"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 transition"
+      >
+        Cancel &amp; Stay in Mesh
+      </button>
+      <a
+        id="dep-modal-proceed"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/30 transition"
+      >
+        Proceed to External Platform →
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let pendingUrl = null;
+    const modal = document.getElementById('dep-interstitial-modal');
+    const cancelBtn = document.getElementById('dep-modal-cancel');
+    const proceedBtn = document.getElementById('dep-modal-proceed');
+    const urlDisplay = document.getElementById('dep-modal-target-url');
+
+    function openGuardModal(url) {
+      pendingUrl = url;
+      if (urlDisplay) urlDisplay.textContent = 'Destination: ' + url;
+      if (proceedBtn) proceedBtn.href = url;
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeGuardModal() {
+      pendingUrl = null;
+      if (modal) modal.classList.add('hidden');
+    }
+
+    if (cancelBtn) cancelBtn.addEventListener('click', closeGuardModal);
+    if (proceedBtn) proceedBtn.addEventListener('click', () => {
+      setTimeout(closeGuardModal, 150);
+    });
+
+    document.addEventListener('click', function(e) {
+      const guardTrigger = e.target.closest('.dep-interstitial-guard');
+      if (guardTrigger) {
+        const href = guardTrigger.getAttribute('href');
+        if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+          e.preventDefault();
+          e.stopPropagation();
+          openGuardModal(href);
+        }
+      }
+    });
+  })();
+</script>
