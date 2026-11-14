@@ -1,0 +1,300 @@
+<!-- Interactive iyou_clar Channel Sync & Video Curation Modal -->
+<div
+  id="sync-modal"
+  class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="sync-modal-title"
+>
+  <div class="relative bg-white dark:bg-[#0E1526] border border-rose-500/30 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 text-slate-900 dark:text-slate-100">
+
+    <!-- Modal Header -->
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-xl shrink-0 border border-rose-500/20">
+          ⚡
+        </div>
+        <div>
+          <h3 id="sync-modal-title" class="font-bold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
+            Sync Creator Channel &amp; Videos
+          </h3>
+          <p class="text-xs text-rose-500 font-mono">
+            Zero-Custody Mesh Ingestion · OMNI-CREATOR-SPEC-V1
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="closeSyncModal()"
+        class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg p-1 rounded-lg transition"
+        title="Close modal"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Mode Tabs -->
+    <div class="flex border-b border-slate-200 dark:border-gray-800 text-xs font-mono">
+      <button
+        type="button"
+        id="modal-tab-btn-sync"
+        onclick="switchModalTab('sync')"
+        class="px-4 py-2 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition"
+      >
+        ⚡ Manifest Sync
+      </button>
+      <button
+        type="button"
+        id="modal-tab-btn-video"
+        onclick="switchModalTab('video')"
+        class="px-4 py-2 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition"
+      >
+        ➕ Paste Video URL
+      </button>
+    </div>
+
+    <!-- Tab 1: Manifest Sync -->
+    <div id="modal-tab-sync" class="space-y-4">
+      <form method="post" action="/sync/" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sync_channel">
+
+        <!-- Creator Handle -->
+        <div class="space-y-1.5">
+          <label for="modal-sync-handle" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Creator Handle <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-xs">
+              @
+            </span>
+            <input
+              type="text"
+              name="handle"
+              id="modal-sync-handle"
+              required
+              placeholder="dev-lemons or oopsyseason"
+              class="w-full pl-8 pr-4 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+            >
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-gray-400">
+            Pulls <code class="font-mono text-rose-500">manifest.json</code> from iyou_clar.
+          </p>
+        </div>
+
+        <!-- Optional Video URL -->
+        <div class="space-y-1.5">
+          <label for="modal-sync-video-url" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Playable Video URL <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            type="url"
+            name="video_url"
+            id="modal-sync-video-url"
+            placeholder="https://www.youtube.com/watch?v=... or Blossom .mp4"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+          >
+          <p class="text-[11px] text-slate-500 dark:text-gray-400">
+            YouTube, Odysee, Rumble, or Blossom <code class="font-mono">.mp4</code> mirror.
+          </p>
+        </div>
+
+        <!-- Optional Video Title -->
+        <div class="space-y-1.5">
+          <label for="modal-sync-video-title" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Video Title <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            type="text"
+            name="video_title"
+            id="modal-sync-video-title"
+            placeholder="e.g. Sovereign Studio Episode #1"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-sans transition"
+          >
+        </div>
+
+        <!-- Clar Base URL override -->
+        <div class="space-y-1.5">
+          <label for="modal-sync-clar-url" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Clar Endpoint Override <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            type="url"
+            name="clar_base_url"
+            id="modal-sync-clar-url"
+            value="{{ clar_base_url }}"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+          >
+          <p class="text-[11px] text-slate-500 dark:text-gray-400">
+            Default: <code class="font-mono text-rose-500">{{ clar_base_url }}</code>
+          </p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onclick="closeSyncModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/30 transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>⚡ Sync Channel</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tab 2: Direct Video Curation -->
+    <div id="modal-tab-video" class="space-y-4 hidden">
+      <form method="post" action="/sync/" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_video">
+
+        <!-- Channel Handle -->
+        <div class="space-y-1.5">
+          <label for="modal-video-channel" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Channel Handle <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-xs">
+              @
+            </span>
+            <input
+              type="text"
+              name="channel_handle"
+              id="modal-video-channel"
+              required
+              placeholder="dev-lemons or oopsyseason"
+              class="w-full pl-8 pr-4 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+            >
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-gray-400">
+            Handle of the synced creator channel to attach this episode to.
+          </p>
+        </div>
+
+        <!-- Video URL -->
+        <div class="space-y-1.5">
+          <label for="modal-video-url" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Video URL <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="url"
+            name="video_url"
+            id="modal-video-url"
+            required
+            placeholder="https://www.youtube.com/watch?v=... or Odysee / Rumble / Blossom"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+          >
+        </div>
+
+        <!-- Blossom Mirror URL (Optional) -->
+        <div class="space-y-1.5">
+          <label for="modal-video-blossom" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Blossom BUD-01 Mirror URL <span class="text-slate-400 font-normal">(Optional Sovereign Mirror)</span>
+          </label>
+          <input
+            type="url"
+            name="blossom_url"
+            id="modal-video-blossom"
+            placeholder="https://blossom.iyou.me/download/<sha256>"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-mono transition"
+          >
+        </div>
+
+        <!-- Video Title -->
+        <div class="space-y-1.5">
+          <label for="modal-video-title" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Episode Title <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            type="text"
+            name="title"
+            id="modal-video-title"
+            placeholder="Episode title"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-xs font-sans transition"
+          >
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onclick="closeSyncModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-200 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/30 transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>➕ Populate Episode</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function openSyncModal(handle) {
+    const modal = document.getElementById('sync-modal');
+    if (!modal) return;
+    if (handle) {
+      const cleanH = String(handle).replace(/^@/, '');
+      const handleInput = document.getElementById('modal-sync-handle');
+      const channelInput = document.getElementById('modal-video-channel');
+      if (handleInput) handleInput.value = cleanH;
+      if (channelInput) channelInput.value = cleanH;
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function closeSyncModal() {
+    const modal = document.getElementById('sync-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function switchModalTab(tab) {
+    const syncTab = document.getElementById('modal-tab-sync');
+    const videoTab = document.getElementById('modal-tab-video');
+    const syncBtn = document.getElementById('modal-tab-btn-sync');
+    const videoBtn = document.getElementById('modal-tab-btn-video');
+
+    if (tab === 'sync') {
+      if (syncTab) syncTab.classList.remove('hidden');
+      if (videoTab) videoTab.classList.add('hidden');
+      if (syncBtn) {
+        syncBtn.className = 'px-4 py-2 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition';
+      }
+      if (videoBtn) {
+        videoBtn.className = 'px-4 py-2 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition';
+      }
+    } else {
+      if (syncTab) syncTab.classList.add('hidden');
+      if (videoTab) videoTab.classList.remove('hidden');
+      if (videoBtn) {
+        videoBtn.className = 'px-4 py-2 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition';
+      }
+      if (syncBtn) {
+        syncBtn.className = 'px-4 py-2 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition';
+      }
+    }
+  }
+
+  // Dismiss on ESC or background click
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeSyncModal();
+  });
+  const syncModalEl = document.getElementById('sync-modal');
+  if (syncModalEl) {
+    syncModalEl.addEventListener('click', function(e) {
+      if (e.target === syncModalEl) closeSyncModal();
+    });
+  }
+</script>

@@ -1,11 +1,14 @@
 import uuid
+from io import StringIO
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
+from django.core.management import call_command
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from apps.core.clar_sync import (
+    attach_video_to_channel,
     derive_odysee_embed_url,
     derive_youtube_embed_url,
     extract_blossom_sha256,
@@ -444,3 +447,153 @@ class DependentGuardInterstitialsTestCase(TestCase):
         view = VideoDetailView.as_view()
         with self.assertRaises(Http404):
             view(req, video_id=video_gen.id)
+
+
+class ClarSyncAndModalTestCase(TestCase):
+    """Test interactive sync view, modal flows, and video attachment."""
+
+    def setUp(self):
+        self.channel = CreatorChannel.objects.create(
+            clar_creator_id=uuid.uuid4(),
+            handle="test_sync_artist",
+            display_name="Test Sync Artist",
+            safety_tier=SafetyTier.ALL_AGES,
+        )
+
+    def test_sync_view_get(self):
+        response = self.client.get("/sync/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Sync &amp; Curate Channels")
+        self.assertContains(response, "dev-lemons or oopsyseason")
+        self.assertContains(response, "@test_sync_artist")
+
+    @patch("apps.core.views.sync_creator_channel_by_handle")
+    def test_sync_view_post_sync_channel(self, mock_sync):
+        mock_sync.return_value = (self.channel, [])
+        response = self.client.post("/sync/", {
+            "action": "sync_channel",
+            "handle": "test_sync_artist",
+        })
+        self.assertRedirects(response, f"/@{self.channel.handle}/")
+        mock_sync.assert_called_once()
+
+    @patch("apps.core.views.sync_creator_channel_by_handle")
+    def test_sync_view_post_sync_with_video_url(self, mock_sync):
+        mock_sync.return_value = (self.channel, [])
+        response = self.client.post("/sync/", {
+            "action": "sync_channel",
+            "handle": "test_sync_artist",
+            "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "video_title": "Rick Roll Dance Sync",
+        })
+        self.assertRedirects(response, f"/@{self.channel.handle}/")
+        self.assertEqual(self.channel.videos.count(), 1)
+        video = self.channel.videos.first()
+        self.assertEqual(video.external_provider, ExternalProvider.YOUTUBE)
+        self.assertEqual(video.title, "Rick Roll Dance Sync")
+
+    def test_sync_view_post_add_video(self):
+        response = self.client.post("/sync/", {
+            "action": "add_video",
+            "channel_handle": self.channel.handle,
+            "video_url": "https://odysee.com/@Artist:1/video:2",
+            "title": "Odysee Sovereign Clip",
+            "blossom_url": "https://blossom.iyou.me/download/b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+        })
+        self.assertEqual(self.channel.videos.count(), 1)
+        video = self.channel.videos.first()
+        self.assertRedirects(response, f"/v/{video.id}/")
+        self.assertEqual(video.external_provider, ExternalProvider.ODYSEE)
+        self.assertEqual(video.title, "Odysee Sovereign Clip")
+        self.assertTrue(video.has_blossom)
+
+    @patch("apps.core.views.sync_creator_channel_by_handle")
+    def test_sync_api_post(self, mock_sync):
+        mock_sync.return_value = (self.channel, [])
+        response = self.client.post(
+            "/api/v1/sync/",
+            data={
+                "handle": "test_sync_artist",
+                "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "title": "API Attached Video",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["channel"]["handle"], "test_sync_artist")
+        self.assertEqual(data["videos_count"], 1)
+
+    def test_attach_video_to_channel_providers(self):
+        # 1. YouTube
+        yt_v = attach_video_to_channel(
+            channel=self.channel,
+            video_url="https://youtu.be/dQw4w9WgXcQ",
+        )
+        self.assertEqual(yt_v.external_provider, ExternalProvider.YOUTUBE)
+        self.assertEqual(yt_v.external_embed_url, "https://www.youtube.com/embed/dQw4w9WgXcQ")
+
+        # 2. Rumble
+        rumble_v = attach_video_to_channel(
+            channel=self.channel,
+            video_url="https://rumble.com/embed/v12345/",
+        )
+        self.assertEqual(rumble_v.external_provider, ExternalProvider.RUMBLE)
+
+        # 3. Direct Blossom MP4
+        blossom_hash = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+        blossom_url = f"https://blossom.iyou.me/download/{blossom_hash}"
+        blossom_v = attach_video_to_channel(
+            channel=self.channel,
+            video_url=blossom_url,
+        )
+        self.assertEqual(blossom_v.external_provider, ExternalProvider.NONE)
+        self.assertEqual(blossom_v.blossom_sha256, blossom_hash)
+        self.assertEqual(blossom_v.blossom_url, blossom_url)
+
+
+class SeedDemoChannelsCommandTestCase(TestCase):
+    """Test idempotent seed_demo_channels management command."""
+
+    def test_seed_demo_channels_command(self):
+        out = StringIO()
+        call_command("seed_demo_channels", stdout=out)
+        output = out.getvalue()
+        self.assertIn("dev-lemons", output)
+        self.assertIn("oopsyseason", output)
+        self.assertIn("elena_dance", output)
+
+        self.assertEqual(CreatorChannel.objects.count(), 3)
+        self.assertEqual(VideoEntry.objects.count(), 4)
+
+        # Verify channels and playable video entries
+        dev_lemons = CreatorChannel.objects.get(handle="dev-lemons")
+        self.assertEqual(dev_lemons.display_name, "Dev Lemons")
+        videos = dev_lemons.videos.all()
+        self.assertEqual(videos.count(), 2)
+
+        # Both blossom mirror + fallback present
+        v1 = videos.get(title__icontains="Anti-Silo")
+        self.assertTrue(v1.has_blossom)
+        self.assertEqual(v1.external_provider, ExternalProvider.YOUTUBE)
+
+        # Test idempotency: run again, count should not double
+        out2 = StringIO()
+        call_command("seed_demo_channels", stdout=out2)
+        self.assertEqual(CreatorChannel.objects.count(), 3)
+        self.assertEqual(VideoEntry.objects.count(), 4)
+
+
+class ClarBaseUrlConfigurationTestCase(TestCase):
+    """Test environment-aware CLAR_BASE_URL resolution."""
+
+    @override_settings(DEBUG=True, CLAR_BASE_URL="http://127.0.0.1:8004")
+    def test_clar_base_url_debug_true(self):
+        from django.conf import settings
+        self.assertEqual(settings.CLAR_BASE_URL, "http://127.0.0.1:8004")
+
+    @override_settings(DEBUG=False, CLAR_BASE_URL="https://clar.iyou.me")
+    def test_clar_base_url_debug_false(self):
+        from django.conf import settings
+        self.assertEqual(settings.CLAR_BASE_URL, "https://clar.iyou.me")

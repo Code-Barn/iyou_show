@@ -30,7 +30,6 @@ env = environ.Env(
     OIDC_RP_CLIENT_ID=(str, "iyou-show-satellite-client"),
     OIDC_RP_CLIENT_SECRET=(str, ""),
     OIDC_RP_SIGN_ALGO=(str, "RS256"),
-    CLAR_BASE_URL=(str, "https://clar.iyou.me"),
 )
 
 env_file = BASE_DIR / ".env"
@@ -54,7 +53,10 @@ SHOW_ACCENT_COLOR = "rose"
 SHOW_ACCENT_HEX = "#F43F5E"
 
 IDP_BASE_PUBLIC_URL = env("IDP_BASE_PUBLIC_URL").rstrip("/")
-CLAR_BASE_URL = env("CLAR_BASE_URL").rstrip("/")
+DEFAULT_CLAR_BASE_URL = "http://127.0.0.1:8004" if DEBUG else "https://clar.iyou.me"
+CLAR_BASE_URL = (
+    env("CLAR_BASE_URL", default=DEFAULT_CLAR_BASE_URL) or DEFAULT_CLAR_BASE_URL
+).rstrip("/")
 
 # ==============================================================================
 # Application Definition

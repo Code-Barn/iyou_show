@@ -21,7 +21,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = ["migrations", "static", "node_modules"]
+exclude = ["migrations", "static", "node_modules", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]

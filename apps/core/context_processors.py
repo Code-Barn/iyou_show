@@ -28,7 +28,11 @@ def show_context(request):
         "satellite_name": getattr(settings, "SATELLITE_NAME", "iyou_show"),
         "satellite_color": getattr(settings, "SHOW_ACCENT_COLOR", "rose"),
         "accent_hex": getattr(settings, "SHOW_ACCENT_HEX", "#F43F5E"),
-        "clar_base_url": getattr(settings, "CLAR_BASE_URL", "https://clar.iyou.me"),
+        "clar_base_url": getattr(
+            settings,
+            "CLAR_BASE_URL",
+            "http://127.0.0.1:8004" if getattr(settings, "DEBUG", False) else "https://clar.iyou.me",
+        ),
         "dep_bracket": dep_bracket,
         "is_u14": is_u14,
         "is_u14_u18": is_u14_u18,

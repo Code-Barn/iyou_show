@@ -130,7 +130,12 @@ def sync_creator_channel_by_handle(
     OMNI-CREATOR-SPEC-V1 §3, §4.2.
     """
     clean_handle = handle.lstrip("@").strip()
-    base_url = (clar_base_url or getattr(settings, "CLAR_BASE_URL", "https://clar.iyou.me")).rstrip("/")
+    default_clar = (
+        "http://127.0.0.1:8004"
+        if getattr(settings, "DEBUG", False)
+        else "https://clar.iyou.me"
+    )
+    base_url = (clar_base_url or getattr(settings, "CLAR_BASE_URL", default_clar)).rstrip("/")
 
     url = f"{base_url}/api/v1/creators/by-handle/@{clean_handle}/manifest.json"
     headers = {
@@ -265,3 +270,116 @@ def ingest_manifest_data(manifest: dict[str, Any]) -> tuple[CreatorChannel, list
             created_or_updated_videos.append(video_entry)
 
     return channel, created_or_updated_videos
+
+
+def attach_video_to_channel(
+    channel: CreatorChannel,
+    video_url: str,
+    blossom_url: str | None = None,
+    title: str = "",
+    description: str = "",
+    safety_tier: str | None = None,
+    duration_seconds: int = 0,
+) -> VideoEntry:
+    """
+    Attach a playable video entry (YouTube, Odysee, Rumble, PeerTube, or Blossom .mp4)
+    onto a synced CreatorChannel.
+    """
+    clean_url = (video_url or "").strip()
+    clean_blossom = (blossom_url or "").strip() if blossom_url else None
+    tier = safety_tier or channel.safety_tier or SafetyTier.ALL_AGES
+
+    parsed = urlparse(clean_url)
+    netloc = parsed.netloc.lower()
+
+    provider = ExternalProvider.NONE
+    embed_url = ""
+    external_url = clean_url
+
+    # Check if primary video_url is an external provider embed/watch URL
+    if "youtube.com" in netloc or "youtu.be" in netloc:
+        provider = ExternalProvider.YOUTUBE
+        embed_url = derive_youtube_embed_url(clean_url)
+    elif "odysee.com" in netloc:
+        provider = ExternalProvider.ODYSEE
+        embed_url = derive_odysee_embed_url(clean_url)
+    elif "rumble.com" in netloc:
+        provider = ExternalProvider.RUMBLE
+        embed_url = derive_rumble_embed_url(clean_url)
+    elif "peertube" in netloc:
+        provider = ExternalProvider.PEERTUBE
+        embed_url = clean_url
+    elif (
+        "blossom" in netloc
+        or clean_url.endswith(".mp4")
+        or clean_url.endswith(".webm")
+        or clean_url.endswith(".m4v")
+        or (len(extract_blossom_sha256(clean_url)) == 64)
+    ):
+        # The primary video_url is itself a Blossom or direct media stream
+        provider = ExternalProvider.NONE
+        if not clean_blossom:
+            clean_blossom = clean_url
+        external_url = ""
+
+    # Derive blossom sha256 if blossom_url is provided
+    blossom_sha = (
+        extract_blossom_sha256(clean_blossom) if clean_blossom else None
+    )
+
+    # Fallback title if none provided
+    if not title:
+        if provider == ExternalProvider.YOUTUBE:
+            title = f"{channel.display_name} — YouTube Video"
+        elif provider == ExternalProvider.ODYSEE:
+            title = f"{channel.display_name} — Odysee Video"
+        elif provider == ExternalProvider.RUMBLE:
+            title = f"{channel.display_name} — Rumble Video"
+        elif clean_blossom:
+            title = f"{channel.display_name} — Sovereign Blossom Stream"
+        else:
+            title = f"{channel.display_name} — Video Stream"
+
+    if external_url:
+        video, _ = VideoEntry.objects.update_or_create(
+            channel=channel,
+            external_url=external_url,
+            defaults={
+                "title": title,
+                "description": description,
+                "external_provider": provider,
+                "external_embed_url": embed_url,
+                "blossom_url": clean_blossom or None,
+                "blossom_sha256": blossom_sha,
+                "safety_tier": tier,
+                "duration_seconds": duration_seconds,
+            },
+        )
+    elif clean_blossom:
+        video, _ = VideoEntry.objects.update_or_create(
+            channel=channel,
+            blossom_url=clean_blossom,
+            defaults={
+                "title": title,
+                "description": description,
+                "external_provider": ExternalProvider.NONE,
+                "external_embed_url": "",
+                "blossom_sha256": blossom_sha,
+                "safety_tier": tier,
+                "duration_seconds": duration_seconds,
+            },
+        )
+    else:
+        # Generic entry
+        video = VideoEntry.objects.create(
+            channel=channel,
+            title=title,
+            description=description,
+            external_provider=provider,
+            external_url=clean_url,
+            external_embed_url=embed_url,
+            safety_tier=tier,
+            duration_seconds=duration_seconds,
+        )
+
+    return video

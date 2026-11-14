@@ -11,6 +11,8 @@
       </a>
       <a
         href="/sync/"
+        id="nav-sync-btn"
+        onclick="if (window.location.pathname !== '/sync/' && typeof openSyncModal === 'function') { event.preventDefault(); openSyncModal(); }"
         class="px-3 py-1.5 rounded-lg font-semibold transition shrink-0 whitespace-nowrap {% if request.path == '/sync/' %}bg-rose-500 text-white shadow-sm shadow-rose-500/20{% else %}bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 hover:bg-slate-200 dark:hover:bg-gray-700{% endif %}"
       >
         [ ⚡ + Sync from clar ]

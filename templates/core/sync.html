@@ -3,76 +3,321 @@
 {% block title %}Sync Creator Channel — iyou_show{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto space-y-8">
+<div class="max-w-3xl mx-auto space-y-8">
 
+  <!-- Page Header -->
   <div class="space-y-2">
     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 font-mono text-xs font-semibold">
-      <span>⚡ Canonical Manifest Ingestion</span>
+      <span>⚡ Canonical Manifest Ingestion · OMNI-CREATOR-SPEC-V1 §3.2</span>
     </div>
-    <h1 class="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-      Sync from iyou_clar
+    <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+      Sync &amp; Curate Channels
     </h1>
     <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-      Import sovereign creator manifests and video platform links directly from <code class="text-rose-500 font-mono">iyou_clar</code> (clar.iyou.me). Conforms to OMNI-CREATOR-SPEC-V1 §3.2.
+      Import sovereign creator manifests and video platform links directly from <code class="text-rose-500 font-mono">iyou_clar</code>, or paste playable episode URLs directly onto any synced channel to populate <code class="text-rose-500 font-mono">Plyr.js</code> streams.
     </p>
   </div>
 
+  <!-- Interactive Forms Container -->
   <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 shadow-sm space-y-6">
-    <form method="post" action="/sync/" class="space-y-5">
-      {% csrf_token %}
 
-      <!-- Creator Handle Field -->
-      <div class="space-y-2">
-        <label for="handle" class="block text-sm font-semibold text-slate-900 dark:text-white">
-          Creator Handle <span class="text-rose-500">*</span>
-        </label>
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-sm">
-            @
-          </span>
+    <!-- View Toggle Tabs -->
+    <div class="flex border-b border-slate-200 dark:border-gray-800 text-xs sm:text-sm font-mono">
+      <button
+        type="button"
+        id="sync-tab-manifest-btn"
+        onclick="switchSyncPageTab('manifest')"
+        class="px-4 py-2.5 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition"
+      >
+        ⚡ Sync from iyou_clar
+      </button>
+      <button
+        type="button"
+        id="sync-tab-video-btn"
+        onclick="switchSyncPageTab('video')"
+        class="px-4 py-2.5 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition"
+      >
+        ➕ Add Video to Channel
+      </button>
+    </div>
+
+    <!-- Mode 1: Manifest Sync from iyou_clar -->
+    <div id="sync-panel-manifest" class="space-y-5">
+      <form method="post" action="/sync/" class="space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sync_channel">
+
+        <!-- Creator Handle Field -->
+        <div class="space-y-2">
+          <label for="handle" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Creator Handle <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-sm">
+              @
+            </span>
+            <input
+              type="text"
+              name="handle"
+              id="handle"
+              required
+              value="{{ preselected_handle }}"
+              placeholder="dev-lemons or oopsyseason"
+              class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+            >
+          </div>
+          <p class="text-xs text-slate-500 dark:text-gray-400">
+            Enter the creator handle registered in <code class="font-mono text-rose-500">iyou_clar</code> (e.g. <code class="font-mono">dev-lemons</code> or <code class="font-mono">@oopsyseason</code>).
+          </p>
+        </div>
+
+        <!-- Optional Playable Video URL -->
+        <div class="space-y-2">
+          <label for="video_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Attach Playable Video URL <span class="text-slate-400 font-normal text-xs">(Optional)</span>
+          </label>
+          <input
+            type="url"
+            name="video_url"
+            id="video_url"
+            placeholder="https://www.youtube.com/watch?v=... or Odysee / Rumble / Blossom .mp4"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+          <p class="text-xs text-slate-500 dark:text-gray-400">
+            Optionally paste a specific episode to index immediately alongside manifest entries.
+          </p>
+        </div>
+
+        <!-- Optional Video Title -->
+        <div class="space-y-2">
+          <label for="video_title" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Episode Title <span class="text-slate-400 font-normal text-xs">(Optional)</span>
+          </label>
           <input
             type="text"
-            name="handle"
-            id="handle"
-            required
-            placeholder="elena_dance"
-            class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+            name="video_title"
+            id="video_title"
+            placeholder="e.g. Sovereign Studio Episode #1"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-sans transition"
           >
         </div>
-        <p class="text-xs text-slate-500 dark:text-gray-400">
-          Enter the sovereign handle as registered in <code class="font-mono text-rose-500">iyou_clar</code>.
-        </p>
-      </div>
 
-      <!-- Clar Base URL Field (Optional override) -->
-      <div class="space-y-2">
-        <label for="clar_base_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
-          Clar Authority Endpoint (Optional)
-        </label>
-        <input
-          type="url"
-          name="clar_base_url"
-          id="clar_base_url"
-          value="{{ default_clar_url }}"
-          placeholder="https://clar.iyou.me"
-          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
-        >
-        <p class="text-xs text-slate-500 dark:text-gray-400">
-          Default: <code class="font-mono text-rose-500">{{ default_clar_url }}</code> (or <code class="font-mono">http://127.0.0.1:8004</code> in local dev).
-        </p>
-      </div>
+        <!-- Optional Blossom Mirror URL -->
+        <div class="space-y-2">
+          <label for="blossom_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Blossom BUD-01 Mirror URL <span class="text-slate-400 font-normal text-xs">(Optional Sovereign Cascade)</span>
+          </label>
+          <input
+            type="url"
+            name="blossom_url"
+            id="blossom_url"
+            placeholder="https://blossom.iyou.me/download/<sha256>"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+        </div>
 
-      <!-- Submit button -->
-      <div class="pt-2">
-        <button
-          type="submit"
-          class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <span>⚡ Sync Manifest &amp; Index Videos</span>
-        </button>
-      </div>
-    </form>
+        <!-- Clar Base URL Field (Optional override) -->
+        <div class="space-y-2">
+          <label for="clar_base_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Clar Authority Endpoint <span class="text-slate-400 font-normal text-xs">(Optional Override)</span>
+          </label>
+          <input
+            type="url"
+            name="clar_base_url"
+            id="clar_base_url"
+            value="{{ default_clar_url }}"
+            placeholder="https://clar.iyou.me"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+          <p class="text-xs text-slate-500 dark:text-gray-400">
+            Default endpoint: <code class="font-mono text-rose-500">{{ default_clar_url }}</code>
+          </p>
+        </div>
+
+        <!-- Submit button -->
+        <div class="pt-2">
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>⚡ Sync Manifest &amp; Index Videos</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Mode 2: Direct Video Curation onto Synced Channel -->
+    <div id="sync-panel-video" class="space-y-5 hidden">
+      <form method="post" action="/sync/" class="space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_video">
+
+        <!-- Target Channel -->
+        <div class="space-y-2">
+          <label for="channel_handle" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Target Creator Channel <span class="text-rose-500">*</span>
+          </label>
+          {% if channels %}
+            <div class="space-y-2">
+              <select
+                name="channel_handle"
+                id="channel_handle"
+                required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+              >
+                {% for ch in channels %}
+                  <option value="{{ ch.handle }}" {% if selected_channel and selected_channel.handle == ch.handle %}selected{% endif %}>
+                    @{{ ch.handle }} — {{ ch.display_name }} ({{ ch.videos.count }} video{{ ch.videos.count|pluralize }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          {% else %}
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-sm">
+                @
+              </span>
+              <input
+                type="text"
+                name="channel_handle"
+                id="channel_handle"
+                required
+                placeholder="dev-lemons or oopsyseason"
+                class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+              >
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Video URL -->
+        <div class="space-y-2">
+          <label for="curate_video_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Playable Video URL <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="url"
+            name="video_url"
+            id="curate_video_url"
+            required
+            placeholder="https://www.youtube.com/watch?v=... or Odysee / Rumble / Blossom .mp4"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+          <p class="text-xs text-slate-500 dark:text-gray-400">
+            Accepts YouTube, Odysee, Rumble, PeerTube, or Blossom direct <code class="font-mono">.mp4</code> URLs.
+          </p>
+        </div>
+
+        <!-- Blossom Mirror URL (Optional) -->
+        <div class="space-y-2">
+          <label for="curate_blossom_url" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Blossom BUD-01 Mirror URL <span class="text-slate-400 font-normal text-xs">(Optional Sovereign Cascade)</span>
+          </label>
+          <input
+            type="url"
+            name="blossom_url"
+            id="curate_blossom_url"
+            placeholder="https://blossom.iyou.me/download/<sha256>"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+          <p class="text-xs text-slate-500 dark:text-gray-400">
+            If provided, Plyr.js will probe Blossom first and fallback to external provider if unreachable.
+          </p>
+        </div>
+
+        <!-- Title -->
+        <div class="space-y-2">
+          <label for="curate_title" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Episode Title <span class="text-slate-400 font-normal text-xs">(Optional)</span>
+          </label>
+          <input
+            type="text"
+            name="title"
+            id="curate_title"
+            placeholder="Title for this episode"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-sans transition"
+          >
+        </div>
+
+        <!-- Description -->
+        <div class="space-y-2">
+          <label for="curate_description" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Description <span class="text-slate-400 font-normal text-xs">(Optional)</span>
+          </label>
+          <textarea
+            name="description"
+            id="curate_description"
+            rows="2"
+            placeholder="Episode description or show notes..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-sans transition"
+          ></textarea>
+        </div>
+
+        <!-- Safety Tier -->
+        <div class="space-y-2">
+          <label for="curate_safety_tier" class="block text-sm font-semibold text-slate-900 dark:text-white">
+            Youth Safety Tier
+          </label>
+          <select
+            name="safety_tier"
+            id="curate_safety_tier"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 text-sm font-mono transition"
+          >
+            <option value="all_ages" selected>All Ages (Safe for U14 &amp; all viewers)</option>
+            <option value="teen_safe">Teen Safe (Safe for U14_U18)</option>
+            <option value="general">General Audience (Adult only)</option>
+          </select>
+        </div>
+
+        <!-- Submit button -->
+        <div class="pt-2">
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>➕ Populate Episode into Plyr.js</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
   </div>
+
+  <!-- Synced Channels Overview -->
+  {% if channels %}
+    <div class="p-6 rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-gray-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <span>📺 Currently Synced Channels</span>
+          <span class="text-xs font-mono font-normal text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
+            {{ channels|length }}
+          </span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {% for ch in channels %}
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-gray-800/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <a href="{% url 'channel_detail' handle=ch.handle %}" class="text-xs font-bold text-slate-900 dark:text-white hover:text-rose-500 truncate block">
+                {{ ch.display_name }}
+              </a>
+              <span class="text-[11px] font-mono text-slate-500 dark:text-gray-400 block truncate">
+                @{{ ch.handle }} · {{ ch.videos.count }} video{{ ch.videos.count|pluralize }}
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="selectChannelForVideo('{{ ch.handle }}')"
+              class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition"
+              title="Add video to @{{ ch.handle }}"
+            >
+              + Video
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
 
   <!-- Technical Contract Card -->
   <div class="p-6 rounded-2xl bg-slate-100 dark:bg-[#0B0F19]/50 border border-slate-200 dark:border-gray-800 text-xs text-slate-600 dark:text-slate-400 space-y-2 font-mono">
@@ -80,9 +325,50 @@
       <span>🛡️ Zero-Custody Storage Contract (OMNI-CREATOR-SPEC-V1 §4.2)</span>
     </div>
     <p>
-      This ingestion fetches JSON manifests over the mesh. Video media files are never downloaded to local disks or stored in SQLite/PostgreSQL. Playback resolves dynamically at client runtime.
+      Manifest ingestion references only cryptographic metadata and content-addressed SHA-256 hashes. Playback resolves dynamically at client runtime via Plyr.js with Blossom BUD-01 cascade failover.
     </p>
   </div>
 
 </div>
+
+<script>
+  function switchSyncPageTab(tab) {
+    const manifestPanel = document.getElementById('sync-panel-manifest');
+    const videoPanel = document.getElementById('sync-panel-video');
+    const manifestBtn = document.getElementById('sync-tab-manifest-btn');
+    const videoBtn = document.getElementById('sync-tab-video-btn');
+
+    if (tab === 'manifest') {
+      manifestPanel.classList.remove('hidden');
+      videoPanel.classList.add('hidden');
+      manifestBtn.className = 'px-4 py-2.5 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition';
+      videoBtn.className = 'px-4 py-2.5 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition';
+    } else {
+      manifestPanel.classList.add('hidden');
+      videoPanel.classList.remove('hidden');
+      videoBtn.className = 'px-4 py-2.5 font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 transition';
+      manifestBtn.className = 'px-4 py-2.5 font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-200 transition';
+    }
+  }
+
+  function selectChannelForVideo(handle) {
+    switchSyncPageTab('video');
+    const select = document.getElementById('channel_handle');
+    if (select) {
+      select.value = handle;
+    }
+    const urlInput = document.getElementById('curate_video_url');
+    if (urlInput) {
+      urlInput.focus();
+    }
+  }
+
+  // Pre-select video tab if channel param was given in URL
+  (function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'video' || (params.get('channel') && !params.get('tab'))) {
+      switchSyncPageTab('video');
+    }
+  })();
+</script>
 {% endblock %}
