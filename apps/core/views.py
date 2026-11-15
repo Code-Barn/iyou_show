@@ -350,6 +350,14 @@ class SyncApiView(View):
         })
 
 
+def favicon_view(request: HttpRequest) -> HttpResponse:
+    """Serve favicon.ico at root level with image/x-icon content type."""
+    fav_path = settings.BASE_DIR / "static" / "img" / "favicon.ico"
+    if fav_path.exists():
+        return HttpResponse(fav_path.read_bytes(), content_type="image/x-icon")
+    raise Http404("Favicon not found")
+
+
 def pwa_manifest_view(request: HttpRequest) -> HttpResponse:
     """Serve PWA manifest with application/manifest+json content type."""
     manifest_path = settings.BASE_DIR / "static" / "manifest.json"

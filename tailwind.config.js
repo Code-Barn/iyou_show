@@ -4,6 +4,7 @@ module.exports = {
   content: [
     './templates/**/*.html',
     './apps/**/*.html',
+    './apps/**/templates/**/*.html',
     './apps/**/*.py',
     './static/**/*.js',
     './apps/**/static/**/*.js',

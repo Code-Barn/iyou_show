@@ -3,6 +3,7 @@ const STATIC_ASSETS = [
   '/',
   '/static/css/output.css',
   '/static/manifest.json',
+  '/static/js/theme.js',
   '/static/vendor/plyr/plyr.min.js',
   '/static/vendor/plyr/plyr.min.css',
   '/static/vendor/plyr/plyr.svg',

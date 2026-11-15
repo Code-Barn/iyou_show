@@ -25,6 +25,7 @@ urlpatterns = [
         name="oidc_logout",
     ),
     # PWA Endpoints
+    path("favicon.ico", views.favicon_view, name="favicon"),
     path("manifest.json", views.pwa_manifest_view, name="pwa_manifest"),
     path("sw.js", views.pwa_service_worker_view, name="pwa_sw"),
     # Health Probe

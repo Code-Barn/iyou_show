@@ -1,16 +1,42 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}iyou_show — Zero-Custody Video Channel Indexer{% endblock %}</title>
   <meta name="description" content="Zero-Custody Video Channel Indexer & Multi-Source Plyr.js Satellite in the omni_social ecosystem.">
-  <meta name="theme-color" content="{{ accent_hex|default:'#F43F5E' }}">
 
-  <link rel="manifest" href="{% url 'pwa_manifest' %}">
-  <link rel="icon" href="{% static 'img/favicon.ico' %}">
-  <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
+  <!-- Anti-Flash Zero-Flicker Theme Script -->
+  <script>
+    (function() {
+      try {
+        var cookieMatch = document.cookie.match(/(?:^|; )iyou_theme=([^;]*)/);
+        var stored = cookieMatch ? decodeURIComponent(cookieMatch[1]) : localStorage.getItem('iyou_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = (stored !== null && stored !== undefined) ? (stored === 'dark') : prefersDark;
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- Favicon & App Icons -->
+  <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+  <link rel="icon" type="image/png" href="{% static 'img/logo_square_sm.png' %}">
+  <link rel="apple-touch-icon" sizes="192x192" href="{% static 'img/icon-192.png' %}">
+
+  <!-- PWA Configuration -->
+  <meta name="theme-color" content="{{ accent_hex|default:'#F43F5E' }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SHOW">
+  <link rel="manifest" href="/manifest.json">
 
   <!-- Locally Vendored Plyr.js CSS (Zero CDN Dependencies) -->
   <link rel="stylesheet" href="{% static 'vendor/plyr/plyr.min.css' %}">
@@ -60,12 +86,15 @@
   <!-- Locally Vendored Plyr.js Script (Zero CDN Dependencies) -->
   <script src="{% static 'vendor/plyr/plyr.min.js' %}"></script>
 
-  <!-- PWA Service Worker Registration -->
+  <!-- Theme Toggle Controller -->
+  <script src="{% static 'js/theme.js' %}"></script>
+
+  <!-- Offline Service Worker Registration -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('{% url "pwa_sw" %}', { scope: '/' })
-          .catch(err => console.debug('SW reg failed', err));
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+          .catch((err) => console.debug('SW registration skipped:', err));
       });
     }
   </script>

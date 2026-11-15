@@ -630,3 +630,57 @@ class HealthProbeTestCase(TestCase):
         self.assertEqual(data["status"], "degraded")
         self.assertEqual(data["database"], "disconnected")
         self.assertIn("Database connection refused", data["error"])
+
+
+class PwaAndThemeParityTestCase(TestCase):
+    """Test PWA manifest, service worker, favicon, and theme switcher parity."""
+
+    def test_favicon_endpoint(self):
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/x-icon")
+        self.assertGreater(len(response.content), 0)
+
+    def test_manifest_endpoint(self):
+        response = self.client.get("/manifest.json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/manifest+json")
+        manifest = response.json()
+        self.assertEqual(manifest["name"], "iYou Show")
+        self.assertEqual(manifest["short_name"], "Show")
+        self.assertEqual(manifest["theme_color"], "#F43F5E")
+        self.assertEqual(manifest["scope"], "/")
+        self.assertTrue(any(icon["sizes"] == "192x192" for icon in manifest["icons"]))
+        self.assertTrue(any(icon["sizes"] == "512x512" for icon in manifest["icons"]))
+
+    def test_service_worker_endpoint(self):
+        response = self.client.get("/sw.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/javascript")
+        self.assertEqual(response["Service-Worker-Allowed"], "/")
+        content = response.content.decode("utf-8")
+        self.assertIn("iyou-show-v1", content)
+        self.assertIn("/static/js/theme.js", content)
+
+    def test_base_template_theme_and_pwa_elements(self):
+        response = self.client.get(reverse("channel_list"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        # Anti-flash zero-flicker theme script
+        self.assertIn("iyou_theme", html)
+        self.assertIn("prefers-color-scheme", html)
+        # Theme toggle button
+        self.assertIn('id="theme-toggle"', html)
+        self.assertIn('id="icon-sun"', html)
+        self.assertIn('id="icon-moon"', html)
+        # Favicon and PWA meta tags
+        self.assertIn('href="/manifest.json"', html)
+        self.assertIn('static/img/favicon.ico', html)
+        self.assertIn('static/img/icon-192.png', html)
+        self.assertIn('name="theme-color" content="#F43F5E"', html)
+        # Dual light/dark Cancer crab logos
+        self.assertIn('static/img/logo_square_light.png', html)
+        self.assertIn('static/img/logo_square_dark.png', html)
+        # Theme script inclusion and SW registration
+        self.assertIn('static/js/theme.js', html)
+        self.assertIn("navigator.serviceWorker.register('/sw.js'", html)
