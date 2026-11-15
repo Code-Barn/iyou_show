@@ -4,6 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import connection
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
@@ -368,3 +369,27 @@ def pwa_service_worker_view(request: HttpRequest) -> HttpResponse:
         response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return response
     raise Http404("Service Worker script not found")
+
+
+def healthz_view(request: HttpRequest) -> JsonResponse:
+    """Cluster liveness & readiness health probe endpoint."""
+    slug = getattr(settings, "SATELLITE_SLUG", "")
+    if not slug:
+        repo_name = settings.BASE_DIR.name
+        slug = repo_name.replace("iyou_", "")
+
+    try:
+        connection.ensure_connection()
+        return JsonResponse({
+            "status": "ok",
+            "app": slug,
+            "database": "connected",
+        }, status=200)
+    except Exception as exc:
+        logger.error("Health probe failure: %s", exc)
+        return JsonResponse({
+            "status": "degraded",
+            "app": slug,
+            "database": "disconnected",
+            "error": str(exc),
+        }, status=503)

@@ -600,3 +600,33 @@ class ClarBaseUrlConfigurationTestCase(TestCase):
     def test_clar_base_url_debug_false(self):
         from django.conf import settings
         self.assertEqual(settings.CLAR_BASE_URL, "https://clar.iyou.me")
+
+
+class HealthProbeTestCase(TestCase):
+    """Test cluster liveness/readiness probe."""
+
+    def test_healthz_success(self):
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["app"], "show")
+        self.assertEqual(data["database"], "connected")
+
+    def test_health_alias(self):
+        response = self.client.get("/health/")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["app"], "show")
+        self.assertEqual(data["database"], "connected")
+
+    @patch("django.db.connection.ensure_connection")
+    def test_healthz_degraded_database(self, mock_ensure):
+        mock_ensure.side_effect = Exception("Database connection refused")
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 503)
+        data = response.json()
+        self.assertEqual(data["status"], "degraded")
+        self.assertEqual(data["database"], "disconnected")
+        self.assertIn("Database connection refused", data["error"])

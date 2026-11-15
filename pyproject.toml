@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "django>=5.2",
     "django-environ>=0.12.0",
+    "gunicorn>=27.0.1",
     "mozilla-django-oidc>=4.0.0",
     "pillow>=11.0.0",
     "requests>=2.31.0",
