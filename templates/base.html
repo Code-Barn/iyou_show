@@ -7,7 +7,7 @@
   <title>{% block title %}iyou_show — Zero-Custody Video Channel Indexer{% endblock %}</title>
   <meta name="description" content="Zero-Custody Video Channel Indexer & Multi-Source Plyr.js Satellite in the omni_social ecosystem.">
 
-  <!-- Anti-Flash Zero-Flicker Theme Script -->
+  <!-- Anti-Flash Zero-Flicker Theme Script & Controller -->
   <script>
     (function() {
       try {
@@ -24,6 +24,21 @@
         document.documentElement.classList.add('dark');
       }
     })();
+
+    var __lastThemeToggle = 0;
+    function toggleTheme() {
+      var now = Date.now();
+      if (now - __lastThemeToggle < 250) return;
+      __lastThemeToggle = now;
+      var html = document.documentElement;
+      var isDark = html.classList.toggle('dark');
+      var next = isDark ? 'dark' : 'light';
+      try {
+        localStorage.setItem('iyou_theme', next);
+        var expires = new Date(Date.now() + 365 * 864e5).toUTCString();
+        document.cookie = 'iyou_theme=' + encodeURIComponent(next) + '; expires=' + expires + '; path=/; SameSite=Lax';
+      } catch (e) {}
+    }
   </script>
 
   <!-- Favicon & App Icons -->

@@ -1,6 +1,7 @@
 (function () {
   const KEY = "iyou_theme";
   const html = document.documentElement;
+  const btn = document.getElementById("theme-toggle");
 
   function setCookie(name, value, days = 365) {
     const expires = new Date(Date.now() + days * 864e5).toUTCString();
@@ -31,7 +32,14 @@
     }
   }
 
+  let lastToggleTime = 0;
   function toggleTheme() {
+    const now = Date.now();
+    if (now - lastToggleTime < 250) {
+      return;
+    }
+    lastToggleTime = now;
+
     const isDark = html.classList.contains("dark");
     const next = isDark ? "light" : "dark";
     try {
@@ -47,10 +55,12 @@
   apply(getSavedTheme());
 
   function bindToggle() {
-    const btn = document.getElementById("theme-toggle");
-    if (btn && !btn.__themeBound) {
-      btn.__themeBound = true;
-      btn.addEventListener("click", toggleTheme);
+    const targetBtn = document.getElementById("theme-toggle");
+    if (targetBtn && !targetBtn.__themeBound) {
+      targetBtn.__themeBound = true;
+      if (!targetBtn.getAttribute("onclick")) {
+        targetBtn.addEventListener("click", toggleTheme);
+      }
     }
   }
 
