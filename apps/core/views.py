@@ -153,6 +153,7 @@ class SyncView(View):
 
         return render(request, "core/sync.html", {
             "default_clar_url": clar_base,
+            "clar_base_url": clar_base,
             "channels": channels,
             "selected_channel": selected_channel,
             "preselected_handle": preselected_handle,

@@ -98,6 +98,12 @@
   <!-- Interactive iyou_clar Channel Sync & Video Modal -->
   {% include "includes/_sync_modal.html" %}
 
+  <script>
+    window.CLAR_BASE_URL = "{{ clar_base_url|default:'https://clar.iyou.me' }}";
+  </script>
+  <!-- CLAR Typeahead Search -->
+  <script src="{% static 'js/clar_typeahead.js' %}"></script>
+
   <!-- Locally Vendored Plyr.js Script (Zero CDN Dependencies) -->
   <script src="{% static 'vendor/plyr/plyr.min.js' %}"></script>
 
