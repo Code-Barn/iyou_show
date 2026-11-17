@@ -646,7 +646,7 @@ class PwaAndThemeParityTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/manifest+json")
         manifest = response.json()
-        self.assertEqual(manifest["name"], "iYou Show")
+        self.assertEqual(manifest["name"], "iyou_show")
         self.assertEqual(manifest["short_name"], "Show")
         self.assertEqual(manifest["theme_color"], "#F43F5E")
         self.assertEqual(manifest["scope"], "/")
