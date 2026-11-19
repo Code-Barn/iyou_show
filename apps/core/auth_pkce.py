@@ -54,6 +54,7 @@ AUTHENTICATION_BACKENDS:
 """
 
 from __future__ import annotations
+from mozilla_django_oidc.views import OIDCLogoutView
 
 import hashlib
 import logging
@@ -118,6 +119,19 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _DID_KEY_PREFIX = "did:key:"
 _DID_WEB_PREFIX = "did:web:"
 _BECH32_HRS = {"npub"}
+
+
+# Loop-safe silent SSO state (canonical SSOT: docs/ecosystem_shared/auth_pkce.py).
+SESSION_KEY_SSO_SILENT_ATTEMPTED = "sso_silent_attempted"
+SESSION_KEY_SSO_SILENT_INFLIGHT = "sso_silent_inflight"
+SESSION_KEY_OIDC_LOGIN_NEXT = "oidc_login_next"
+SSO_HINT_COOKIE = "iyou_sso_hint"
+SILENT_SSO_ERRORS = {
+    "login_required",
+    "interaction_required",
+    "consent_required",
+    "account_selection_required",
+}
 
 
 class InvalidIdentifierError(ValueError):
@@ -306,6 +320,19 @@ compute_s256_challenge = _compute_code_challenge
 # ---------------------------------------------------------------------------
 
 class PKCEOIDCAuthenticationRequestView(OIDCAuthenticationRequestView):
+    def get_extra_params(self, request):
+        """Attach ``prompt=none`` only to a one-shot silent SSO attempt.
+
+        Interactive clicks on the Layer 1 ``Authenticate`` link never carry
+        ``prompt=none`` because the inflight flag is only latched by
+        ``SilentSSOMiddleware``.
+        """
+        parent_method = getattr(super(), "get_extra_params", None)
+        params = dict(parent_method(request) or {}) if parent_method else {}
+        if request.session.pop(SESSION_KEY_SSO_SILENT_INFLIGHT, False):
+            params["prompt"] = "none"
+        return params
+
     """Generate a PKCE code_verifier, compute its S256 code_challenge,
     and redirect the user-agent to iyou_idp with both injected into the
     authorization request parameters.
@@ -473,6 +500,10 @@ class PKCEOIDCAuthenticationCallbackView(OIDCAuthenticationCallbackView):
                 request.session.pop(PKCE_TIMESTAMP_SESSION_KEY, None)
 
     def login_success(self):
+        # Clear silent-SSO latches so a later logout/re-login starts clean.
+        if hasattr(self, 'request') and self.request and hasattr(self.request, 'session'):
+            self.request.session.pop(SESSION_KEY_SSO_SILENT_ATTEMPTED, None)
+            self.request.session.pop(SESSION_KEY_SSO_SILENT_INFLIGHT, None)
         """Establish the authenticated Django session and redirect."""
         user = getattr(self, "user", None)
         if user is not None and getattr(self, "request", None) is not None:
@@ -489,9 +520,40 @@ class PKCEOIDCAuthenticationCallbackView(OIDCAuthenticationCallbackView):
 # Logout View — Dual GET & POST support to prevent HTTP 405
 # ---------------------------------------------------------------------------
 
+    def login_failure(self):
+        """Recover cleanly from a silent ``prompt=none`` probe.
+
+        iyou_idp answers ``login_required`` / ``interaction_required`` when no
+        master session exists. For a silent attempt this is not an error: latch
+        the session, return to the originally requested URL, and show no error
+        banner. Interactive failures keep the library's normal behavior.
+        """
+        request = getattr(self, "request", None)
+        if (
+            request is not None
+            and hasattr(request, "session")
+            and request.GET.get("error") in SILENT_SSO_ERRORS
+            and (
+                request.session.pop(SESSION_KEY_SSO_SILENT_INFLIGHT, False)
+                or request.COOKIES.get(SSO_HINT_COOKIE) == "1"
+            )
+        ):
+            request.session[SESSION_KEY_SSO_SILENT_ATTEMPTED] = True
+            next_url = request.session.pop(SESSION_KEY_OIDC_LOGIN_NEXT, None)
+            return HttpResponseRedirect(
+                next_url or getattr(settings, "LOGIN_REDIRECT_URL", "/")
+            )
+        return super().login_failure()
+
+
 class PKCEOIDCLogoutView(OIDCLogoutView):
-    """Seamless GET and POST logout view preventing HTTP 405 Method Not Allowed.
-    Flushes the local Django session and redirects to LOGOUT_REDIRECT_URL.
+    """Seamless GET and POST logout with federated IdP session termination.
+
+    Flushes the local Django session, then chains to the master IdP's
+    ``/auth/logout/?next=...`` so the central OIDC session is destroyed too —
+    preventing a "false logout" where another satellite silently restores the
+    user from the still-authenticated IdP. The ``iyou_sso_hint`` cookie is
+    removed in the same response so silent SSO cannot reverse the logout.
     """
 
     def get(self, request, *args, **kwargs):
@@ -499,10 +561,14 @@ class PKCEOIDCLogoutView(OIDCLogoutView):
 
     def post(self, request, *args, **kwargs):
         logout(request)
-        redirect_url = getattr(settings, "LOGOUT_REDIRECT_URL", "/")
-        return redirect(redirect_url)
-
-
+        idp_base = getattr(settings, "IDP_BASE_PUBLIC_URL", "https://iyou.me").rstrip("/")
+        next_url = getattr(settings, "IDP_LOGOUT_RETURN_URL", "/")
+        response = redirect(f"{idp_base}/auth/logout/?{urlencode({'next': next_url})}")
+        response.delete_cookie(
+            SSO_HINT_COOKIE,
+            domain=None if getattr(settings, "DEBUG", False) else ".iyou.me",
+        )
+        return response
 # ---------------------------------------------------------------------------
 # Authentication Backend — PKCE-only, no client_secret required
 # ---------------------------------------------------------------------------
@@ -1044,3 +1110,66 @@ class PKCEVerifierCleanupMiddleware:
             request.session.modified = True
             return True
         return False
+
+
+class SilentSSOMiddleware:
+    """One-shot, loop-safe ``prompt=none`` probe for anonymous GET requests.
+
+    Must run after ``SessionMiddleware`` and ``AuthenticationMiddleware`` so
+    ``request.session`` and ``request.user`` are available. A returning
+    visitor whose browser still carries ``iyou_sso_hint=1`` gets exactly one
+    silent chance to re-authenticate from the master IdP session. Both the
+    in-flight redirect and its eventual outcome are latched in the session,
+    so neither successful nor failed probes can recur in this session.
+
+    OIDC endpoints, admin, static assets and health checks are exempt. The
+    interactive Layer 1 ``Authenticate`` link remains the user-facing fallback
+    and never receives ``prompt=none``.
+    """
+
+    EXEMPT_PREFIXES = (
+        "/oidc/authenticate/",
+        "/oidc/callback/",
+        "/oidc/logout/",
+        "/auth/logout/",
+        "/admin/",
+        "/static/",
+        "/health",
+    )
+
+    def __init__(self, get_response: Any) -> None:
+        self.get_response = get_response
+        self.enabled = getattr(settings, "SSO_SILENT_ENABLED", True)
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if self.enabled and self._should_probe(request):
+            session = request.session
+            session[SESSION_KEY_SSO_SILENT_INFLIGHT] = True
+            session[SESSION_KEY_OIDC_LOGIN_NEXT] = request.get_full_path()
+            session.save()
+            return HttpResponseRedirect(reverse("oidc_authentication_init"))
+        return self.get_response(request)
+
+    def _should_probe(self, request: HttpRequest) -> bool:
+        if getattr(request, "method", None) != "GET":
+            return False
+        path = str(getattr(request, "path", "") or "")
+        if any(path.startswith(prefix) for prefix in self.EXEMPT_PREFIXES):
+            return False
+        if "error" in getattr(request, "GET", {}):
+            return False
+
+        user = getattr(request, "user", None)
+        if user is None or getattr(user, "is_authenticated", False):
+            return False
+        if getattr(request, "COOKIES", {}).get(SSO_HINT_COOKIE) != "1":
+            return False
+
+        session = getattr(request, "session", None)
+        if session is None:
+            return False
+        if session.get(SESSION_KEY_SSO_SILENT_ATTEMPTED):
+            return False
+        if session.get(SESSION_KEY_SSO_SILENT_INFLIGHT):
+            return False
+        return True

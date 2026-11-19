@@ -53,6 +53,10 @@ SHOW_ACCENT_COLOR = "rose"
 SHOW_ACCENT_HEX = "#F43F5E"
 
 IDP_BASE_PUBLIC_URL = env("IDP_BASE_PUBLIC_URL").rstrip("/")
+
+# Federated logout redirect & loop-safe prompt=none silent SSO defaults
+IDP_LOGOUT_RETURN_URL = env.str("IDP_LOGOUT_RETURN_URL", default="/")
+SSO_SILENT_ENABLED = env.bool("SSO_SILENT_ENABLED", default=True)
 DEFAULT_CLAR_BASE_URL = "http://127.0.0.1:8004" if DEBUG else "https://clar.iyou.me"
 CLAR_BASE_URL = (
     env("CLAR_BASE_URL", default=DEFAULT_CLAR_BASE_URL) or DEFAULT_CLAR_BASE_URL
@@ -79,6 +83,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.auth_pkce.SilentSSOMiddleware",
     "apps.core.auth_pkce.PKCEVerifierCleanupMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
